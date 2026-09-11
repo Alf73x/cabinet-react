@@ -105,7 +105,7 @@ export default function TeamPage() {
 
           <h2 className="team-page-title">{teamInfo?.name ?? ""}</h2>
 
-          <CloseButton onClick={handleClose} />
+          <CloseButton desktop onClick={handleClose} />
         </div>
 
         {loading && <LoadingPanel />}

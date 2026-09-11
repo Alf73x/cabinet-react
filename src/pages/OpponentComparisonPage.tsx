@@ -215,7 +215,7 @@ export default function OpponentComparisonPage() {
                 ⇄
               </button>
 
-              <CloseButton onClick={handleBack} />
+              <CloseButton desktop onClick={handleBack} />
             </div>
 
             <TeamComboBox

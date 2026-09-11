@@ -10,12 +10,10 @@ import {
   useMobileBack,
 } from "../context/MobileBackContext";
 
-
 type Props = {
   onClick: () => void;
   desktop?: boolean;
 };
-
 
 export default function CloseButton({
   onClick,
@@ -31,13 +29,20 @@ export default function CloseButton({
     requestClose,
   } = useMobileBack();
 
-
   useEffect(() => {
     onClickRef.current = onClick;
   }, [onClick]);
 
-
   useEffect(() => {
+    /*
+     * desktop=true означает:
+     * кнопка всегда работает напрямую,
+     * без MobileBackContext.
+     */
+    if (desktop) {
+      return;
+    }
+
     if (window.innerWidth > 768) {
       return;
     }
@@ -54,14 +59,24 @@ export default function CloseButton({
     };
   }, [
     id,
+    desktop,
     register,
     unregister,
   ]);
 
   function handleClick() {
     /*
-     * На desktop CloseButton работает
-     * как раньше.
+     * Для desktop=true всегда вызываем
+     * переданный onClick напрямую,
+     * даже если ширина экрана mobile.
+     */
+    if (desktop) {
+      onClickRef.current();
+      return;
+    }
+
+    /*
+     * Обычный desktop.
      */
     if (window.innerWidth > 768) {
       onClickRef.current();
@@ -69,13 +84,12 @@ export default function CloseButton({
     }
 
     /*
-     * На mobile закрываем через history.
-     * Поэтому и X, и Android Back используют
-     * один и тот же механизм.
+     * Обычный mobile CloseButton:
+     * X и Android Back используют
+     * MobileBackContext.
      */
     requestClose(id);
   }
-
 
   return (
     <button
