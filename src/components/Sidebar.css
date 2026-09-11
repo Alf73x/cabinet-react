@@ -168,6 +168,9 @@
   background-image: url("/icons/season-4.svg");
 }
 
+.sidebar-tree {
+  overflow-anchor: none;
+}
 
 @media (max-width: 768px) {
   .sidebar {

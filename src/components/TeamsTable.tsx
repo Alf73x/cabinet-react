@@ -31,6 +31,7 @@ type Props = {
   selectedSports: number[];
   onRowClick?: (row: Team) => void;
   onTeamClick?: (teamId: number, teamName: string) => void;
+  onTournamentClick?: (seasonId: number) => void;
 };
 
 type TeamGridRow = Team & {
@@ -44,6 +45,7 @@ export default function TeamsTable({
   selectedSports,
   onRowClick,
   onTeamClick,
+  onTournamentClick,
 }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -285,25 +287,38 @@ export default function TeamsTable({
                 >
                   {row.getVisibleCells().map((cell) => {
                     const align = cell.column.columnDef.meta?.align;
+
                     const isTeamCell = cell.column.id === "TeamName";
+                    const isTournamentCell = cell.column.id === "SeasonName";
 
                     return (
                       <td
                         key={cell.id}
                         title={String(cell.getValue() ?? "")}
                         className={
-                          isTeamCell
+                          isTeamCell || isTournamentCell
                             ? "clickable-team"
                             : cell.column.columnDef.meta?.className
                         }
                         onClick={(e) => {
-                          if (!isTeamCell) {
+                          if (isTournamentCell) {
+                            e.stopPropagation();
+
+                            onTournamentClick?.(row.original.SeasonID);
+
                             return;
                           }
 
-                          e.stopPropagation();
+                          if (isTeamCell) {
+                            e.stopPropagation();
 
-                          onTeamClick?.(row.original.ID, row.original.TeamName);
+                            onTeamClick?.(
+                              row.original.ID,
+                              row.original.TeamName,
+                            );
+
+                            return;
+                          }
                         }}
                         style={{
                           width: cell.column.getSize(),

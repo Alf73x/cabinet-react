@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   getSeasonNames,
   getSeasons,
+  getSeasonById,
   getSeasonRootId,
   type SeasonItem,
 } from "../api/seasonService";
@@ -57,6 +58,9 @@ type Props = {
 
   selectedSports: number[];
   sports: SportItem[];
+
+  seasonNavigateId: number | null;
+  onSeasonNavigateDone: () => void;
 };
 
 function getSavedView(): ViewMode {
@@ -97,6 +101,8 @@ export default function Sidebar({
 
   selectedSports,
   sports,
+  seasonNavigateId,
+  onSeasonNavigateDone,
 }: Props) {
   const [view, setViewState] = useState<ViewMode>(getSavedView);
 
@@ -151,6 +157,71 @@ export default function Sidebar({
     onOpenMain();
   }
 
+  async function selectSeasonById(id: number) {
+    const selectedId = String(id);
+
+    /*
+     * Сначала переключаем левую панель
+     * на вкладку "Сезоны".
+     */
+    setView("seasons");
+
+    /*
+     * Узнаём, к какому сезону относится ID.
+     */
+    const seasonInfo = await getSeasonById(id);
+
+    if (!seasonInfo) {
+      console.error(`Season ID ${id} not found`);
+      return;
+    }
+
+    /*
+     * Загружаем нужный сезон
+     */
+     await loadSeason(seasonInfo.season);
+
+    /*
+     * Раскрываем корневой узел сезона.
+     */
+    const seasonNodeId = `season-${seasonInfo.season}`;
+
+    setSeasonExpandedItems((prev) => {
+      if (prev.includes(seasonNodeId)) {
+        return prev;
+      }
+
+      return [...prev, seasonNodeId];
+    });
+
+    /*
+     * Выделяем нужный турнир.
+     */
+    setSeasonSelectedItem(selectedId);
+
+    localStorage.setItem("season-selected-parent", seasonInfo.season);
+
+    /*
+     * Показываем этот же турнир справа.
+     */
+    onItemSelected({
+      type: "season",
+      id: selectedId,
+    });
+
+    onOpenMain();
+  }
+
+  useEffect(() => {
+    if (seasonNavigateId === null) {
+      return;
+    }
+
+    void selectSeasonById(seasonNavigateId).finally(() => {
+      onSeasonNavigateDone();
+    });
+  }, [seasonNavigateId]);
+
   useEffect(() => {
     async function loadData() {
       if (view !== "seasons" || seasonsLoaded) {
@@ -164,7 +235,6 @@ export default function Sidebar({
         const data = await getSeasonNames(selectedSports); // Загружаем только список сезонов
 
         setSeasonNames(data);
-        setSeasons([]); // Турниры пока не загружаем
         setSeasonsLoaded(true);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Ошибка загрузки");
@@ -186,6 +256,7 @@ export default function Sidebar({
   const selectedSportsKey = [...selectedSports].sort((a, b) => a - b).join(",");
 
   const previousSportsKey = useRef(selectedSportsKey);
+  const restoredSeasonPathRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (previousSportsKey.current === selectedSportsKey) {
@@ -200,24 +271,29 @@ export default function Sidebar({
   }, [selectedSportsKey, setSeasons, setSeasonsLoaded]);
 
   async function loadSeason(season: string) {
-    // Если этот сезон уже загружен — повторный запрос не нужен
-    if (loadedSeasonNames.has(season)) {
+    /*
+     * Считаем сезон действительно загруженным,
+     * только если есть и флаг, и реальные строки.
+     */
+    const hasSeasonData = seasons.some((item) => item.season === season);
+
+    if (loadedSeasonNames.has(season) && hasSeasonData) {
       return;
     }
 
     try {
       setError("");
 
-      const data = await getSeasons(selectedSports, season); // Загружаем только выбранный сезон
+      const data = await getSeasons(selectedSports, season);
 
       setSeasons((prev) => [
-        ...prev.filter((item) => item.season !== season), // Убираем старые данные этого сезона
-        ...data, // Добавляем загруженный сезон
+        ...prev.filter((item) => item.season !== season),
+        ...data,
       ]);
 
       setLoadedSeasonNames((prev) => {
         const next = new Set(prev);
-        next.add(season); // Запоминаем, что сезон уже загружен
+        next.add(season);
         return next;
       });
     } catch (err) {
@@ -297,6 +373,12 @@ export default function Sidebar({
 
   useEffect(() => {
     if (!seasonSelectedItem) {
+      restoredSeasonPathRef.current = null;
+      return;
+    }
+
+    const restoreKey = `${selectedSportsKey}:${seasonSelectedItem}`;
+    if (restoredSeasonPathRef.current === restoreKey) {
       return;
     }
 
@@ -318,14 +400,16 @@ export default function Sidebar({
       return;
     }
 
+    restoredSeasonPathRef.current = restoreKey;
+
     setSeasonExpandedItems((prev) => {
       const next = new Set(prev);
 
       path.forEach((id) => next.add(id));
 
-      return Array.from(next);
+      return next.size === prev.length ? prev : Array.from(next);
     });
-  }, [seasons, seasonSelectedItem, setSeasonExpandedItems]);
+  }, [seasons, seasonSelectedItem, selectedSportsKey, setSeasonExpandedItems]);
 
   return (
     <aside className="sidebar">

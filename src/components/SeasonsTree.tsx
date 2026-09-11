@@ -1,5 +1,7 @@
+import { useEffect, useRef } from "react";
 import { RichTreeView } from "@mui/x-tree-view/RichTreeView";
 import { TreeItem, type TreeItemProps } from "@mui/x-tree-view/TreeItem";
+import { useRichTreeViewApiRef } from "@mui/x-tree-view";
 import { useTreeItemModel } from "@mui/x-tree-view/hooks";
 
 import { getSeasonRootId, type SeasonItem } from "../api/seasonService";
@@ -178,7 +180,17 @@ function CustomTreeItem(props: TreeItemProps) {
     </span>
   );
 
-  return <TreeItem {...props} label={label} />;
+  return (
+    <TreeItem
+      {...props}
+      label={label}
+      slotProps={{
+        groupTransition: {
+          timeout: 0,
+        },
+      }}
+    />
+  );
 }
 
 function buildSeasonsTree(
@@ -292,6 +304,9 @@ export default function SeasonsTree({
   onItemClick,
   onSeasonClick,
 }: Props) {
+  const apiRef = useRichTreeViewApiRef();
+  const treeRef = useRef<HTMLUListElement>(null);
+
   const items = buildSeasonsTree(
     // Из плоского массива seasons строим дерево
 
@@ -307,8 +322,132 @@ export default function SeasonsTree({
     ? items.filter((item) => item.label.toLowerCase().includes(searchText))
     : items;
 
+  useEffect(() => {
+    if (!selectedItem) {
+      return;
+    }
+
+    const selectedId = selectedItem;
+
+    const tree = treeRef.current;
+    const container = tree?.closest<HTMLElement>(".sidebar-tree");
+
+    if (!tree || !container) {
+      return;
+    }
+
+    let frame = 0;
+    let cancelled = false;
+
+    function scrollSelected(
+      scrollContainer: HTMLElement,
+      itemId: string,
+    ): boolean {
+      const itemElement = apiRef.current?.getItemDOMElement(itemId);
+      const element = itemElement?.querySelector<HTMLElement>(
+        ":scope > .MuiTreeItem-content",
+      );
+
+      if (!element) {
+        return false;
+      }
+
+      /*
+       * Пока хотя бы один родительский MUI Collapse
+       * ещё не закончил раскрытие, не скроллим.
+       */
+      let parent: HTMLElement | null = element.parentElement;
+
+      while (parent && parent !== scrollContainer) {
+        if (
+          parent.classList.contains("MuiCollapse-root") &&
+          !parent.classList.contains("MuiCollapse-entered")
+        ) {
+          return false;
+        }
+
+        parent = parent.parentElement;
+      }
+
+      const elementRect = element.getBoundingClientRect();
+
+      if (
+        elementRect.height <= 0 ||
+        scrollContainer.clientHeight <= 0 ||
+        element.getClientRects().length === 0
+      ) {
+        return false;
+      }
+
+      const containerRect =
+        scrollContainer.getBoundingClientRect();
+
+      const rowTop = scrollContainer.scrollTop +
+        elementRect.top - containerRect.top - scrollContainer.clientTop;
+      const targetTop = rowTop -
+        scrollContainer.clientHeight / 2 +
+        elementRect.height / 2;
+
+      scrollContainer.scrollTop =
+        Math.max(0, targetTop);
+
+      return true;
+    }
+
+    function scheduleScroll() {
+      if (cancelled) {
+        return;
+      }
+      cancelAnimationFrame(frame);
+      // Allow React and Collapse to commit their layout before measuring.
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          if (!cancelled && scrollSelected(container!, selectedId)) {
+            stopRestoring();
+          }
+        });
+      });
+    }
+
+    const observer = new MutationObserver(scheduleScroll);
+
+    observer.observe(container, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["class", "style"],
+    });
+
+    // Wait for the selected row to appear, then finish restoration permanently.
+    const resizeObserver = new ResizeObserver(scheduleScroll);
+    resizeObserver.observe(container);
+    resizeObserver.observe(tree);
+    scheduleScroll();
+
+    function stopRestoring() {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      resizeObserver.disconnect();
+    }
+
+    container.addEventListener("pointerdown", stopRestoring, true);
+    container.addEventListener("wheel", stopRestoring, { passive: true });
+    container.addEventListener("touchstart", stopRestoring, { passive: true });
+    container.addEventListener("keydown", stopRestoring, true);
+
+    return () => {
+      stopRestoring();
+      container.removeEventListener("pointerdown", stopRestoring, true);
+      container.removeEventListener("wheel", stopRestoring);
+      container.removeEventListener("touchstart", stopRestoring);
+      container.removeEventListener("keydown", stopRestoring, true);
+    };
+  }, [apiRef, selectedItem]);
   return (
     <RichTreeView
+      ref={treeRef}
+      apiRef={apiRef}
       items={filteredItems}
       sx={{
         "& .MuiTreeItem-label": {

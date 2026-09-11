@@ -78,3 +78,25 @@ export async function getSeasons(
 
   return data.list ?? [];
 }
+
+export async function getSeasonById(id: number): Promise<SeasonItem | null> {
+  const data = await apiGet<ApiResponse<SeasonItem>>(`/seasons?id=${id}`);
+
+  return data.list?.[0] ?? null;
+}
+
+interface SeasonNavigationResponse {
+  status: string;
+  id: number;
+}
+
+export async function getDestinationSeasonId(
+  currentId: number,
+  direction: "prev" | "next",
+): Promise<number | null> {
+  const data = await apiGet<SeasonNavigationResponse>(
+    `/seasons/navigation?id=${currentId}&direction=${direction}`,
+  );
+
+  return data.id > 0 ? data.id : null;
+}

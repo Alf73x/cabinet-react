@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { RichTreeView } from "@mui/x-tree-view/RichTreeView";
+import { useRichTreeViewApiRef } from "@mui/x-tree-view";
 import type { TerritoryItem } from "../api/territoriesService";
 import {
   getTerritories,
@@ -72,18 +73,22 @@ function addChildren( // Функция ищет узел parentId и замен
   });
 }
 
-function scrollToTreeItem(id: string) {
-  const element = document.querySelector(
-    `[role="treeitem"][id$="-${id}"]`,
-  ) as HTMLElement | null;
-
-  const container = document.querySelector(
-    ".sidebar-tree",
-  ) as HTMLElement | null;
+function scrollToTreeItem(itemElement: HTMLElement | null | undefined) {
+  const element = itemElement?.querySelector<HTMLElement>(
+    ":scope > .MuiTreeItem-content",
+  );
+  const container = itemElement?.closest<HTMLElement>(".sidebar-tree");
 
   if (!element || !container) return;
 
   const elementRect = element.getBoundingClientRect();
+
+  // Both tabs stay mounted and share a scrollbar. A hidden tab must not scroll it.
+  if (element.getClientRects().length === 0 || elementRect.height <= 0 ||
+      container.clientHeight <= 0) {
+    return;
+  }
+
   const containerRect = container.getBoundingClientRect();
 
   container.scrollTop +=
@@ -107,6 +112,7 @@ export default function TerritoriesTree({
   onSelectedItemChange,
   onItemClick,
 }: Props) {
+  const apiRef = useRichTreeViewApiRef();
   const [loadingIds, setLoadingIds] = useState<Set<string>>(new Set()); // Какие узлы сейчас загружаются. Например: Set(["15", "22"]) значит дети узлов 15 и 22 сейчас грузятся.
   const [searchLoading, setSearchLoading] = useState(false); // Флаг поиска. true — поиск идёт; false — поиск завершён.
   const [searchItems, setSearchItems] = useState<TerritoryItem[]>([]); // Результаты поиска.
@@ -209,12 +215,12 @@ export default function TerritoriesTree({
       onSelectedItemChange?.(initialSelectedItem);
 
       setTimeout(() => {
-        scrollToTreeItem(initialSelectedItem);
+        scrollToTreeItem(apiRef.current?.getItemDOMElement(initialSelectedItem));
       }, 700);
     }
 
     restorePathOnFirstLoad();
-  }, [loadedIds.has("0")]);
+  }, [apiRef, loadedIds.has("0")]);
 
   // Загружаем детей конкретного узла
   async function loadChildren(itemId: string) {
@@ -301,6 +307,7 @@ export default function TerritoriesTree({
   // Если фильтра нет, тогда показывается дерево:
   return (
     <RichTreeView
+      apiRef={apiRef}
       items={items}
       expandedItems={expandedItems}
       selectedItems={selectedItem ?? ""}

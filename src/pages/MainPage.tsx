@@ -26,7 +26,6 @@ import { useSearchParams } from "react-router-dom";
 import CloseButton from "../components/CloseButton";
 import BackButton from "../components/BackButton";
 
-
 const MOBILE_WIDTH = 768;
 
 const TERRITORY_SELECTED_KEY = "territory-selected-item";
@@ -37,12 +36,10 @@ const ACTIVE_ITEM_KEY = "active-main-item";
 const SEASON_SELECTED_KEY = "season-selected-item";
 const SEASON_SELECTED_PARENT_KEY = "season-selected-parent";
 
-
 type SelectedItem = {
   type: "season" | "territory";
   id: string;
 } | null;
-
 
 function getSavedActiveItem(): SelectedItem {
   const saved = localStorage.getItem(ACTIVE_ITEM_KEY);
@@ -84,7 +81,6 @@ function getSavedActiveItem(): SelectedItem {
   return null;
 }
 
-
 function MainPage() {
   const { sports, selectedSports, toggleSport } = useSports();
 
@@ -107,10 +103,7 @@ function MainPage() {
    */
   const [homeOpenedExplicitly, setHomeOpenedExplicitly] = useState(false);
 
-  const [isMobile, setIsMobile] = useState(
-    window.innerWidth <= MOBILE_WIDTH,
-  );
-
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= MOBILE_WIDTH);
 
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     const saved = Number(localStorage.getItem("sidebar-width"));
@@ -121,7 +114,6 @@ function MainPage() {
 
     return saved;
   });
-
 
   const [seasons, setSeasons] = useState<SeasonItem[]>([]);
   const [seasonsLoaded, setSeasonsLoaded] = useState(false);
@@ -139,8 +131,21 @@ function MainPage() {
     () => localStorage.getItem(SEASON_SELECTED_KEY),
   );
 
-  const [seasonFilterText, setSeasonFilterText] = useState("");
+  const [seasonNavigateId, setSeasonNavigateId] = useState<number | null>(
+    () => {
+      const value = new URLSearchParams(window.location.search).get("seasonId");
 
+      if (!value) {
+        return null;
+      }
+
+      const id = Number(value);
+
+      return Number.isInteger(id) && id > 0 ? id : null;
+    },
+  );
+
+  const [seasonFilterText, setSeasonFilterText] = useState("");
 
   const [territoryItems, setTerritoryItems] = useState<MuiTreeItem[]>([]);
 
@@ -160,17 +165,14 @@ function MainPage() {
     return localStorage.getItem(TERRITORY_SELECTED_KEY);
   });
 
-
   const [teams, setTeams] = useState<Team[]>([]);
   const [teamsLoading, setTeamsLoading] = useState(false);
 
   const [selectedTeamRow, setSelectedTeamRow] = useState<Team | null>(null);
 
-
   useEffect(() => {
     setSelectedTeamRow(null);
   }, [territorySelectedItem]);
-
 
   useEffect(() => {
     function handleResize() {
@@ -184,7 +186,6 @@ function MainPage() {
     };
   }, []);
 
-
   useEffect(() => {
     if (selectedItem?.type === "season") {
       setSeasonSelectedItem(selectedItem.id);
@@ -195,42 +196,29 @@ function MainPage() {
     }
   }, [selectedItem]);
 
-
   useEffect(() => {
     if (territorySelectedItem) {
-      localStorage.setItem(
-        TERRITORY_SELECTED_KEY,
-        territorySelectedItem,
-      );
+      localStorage.setItem(TERRITORY_SELECTED_KEY, territorySelectedItem);
     } else {
       localStorage.removeItem(TERRITORY_SELECTED_KEY);
     }
   }, [territorySelectedItem]);
 
-
   useEffect(() => {
     if (selectedItem) {
-      localStorage.setItem(
-        ACTIVE_ITEM_KEY,
-        JSON.stringify(selectedItem),
-      );
+      localStorage.setItem(ACTIVE_ITEM_KEY, JSON.stringify(selectedItem));
     } else {
       localStorage.removeItem(ACTIVE_ITEM_KEY);
     }
   }, [selectedItem]);
 
-
   useEffect(() => {
     if (seasonSelectedItem) {
-      localStorage.setItem(
-        SEASON_SELECTED_KEY,
-        seasonSelectedItem,
-      );
+      localStorage.setItem(SEASON_SELECTED_KEY, seasonSelectedItem);
     } else {
       localStorage.removeItem(SEASON_SELECTED_KEY);
     }
   }, [seasonSelectedItem]);
-
 
   useEffect(() => {
     if (!territorySelectedItem || selectedSports.length === 0) {
@@ -242,10 +230,7 @@ function MainPage() {
       try {
         setTeamsLoading(true);
 
-        const items = await getTeams(
-          territoryId,
-          selectedSports,
-        );
+        const items = await getTeams(territoryId, selectedSports);
 
         setTeams(items);
       } catch (err) {
@@ -260,9 +245,7 @@ function MainPage() {
     void loadTeams(territorySelectedItem);
   }, [territorySelectedItem, selectedSports]);
 
-
   const [searchParams, setSearchParams] = useSearchParams();
-
 
   useEffect(() => {
     if (searchParams.get("home") !== "1") {
@@ -282,12 +265,10 @@ function MainPage() {
     setSearchParams({}, { replace: true });
   }, [searchParams, setSearchParams]);
 
-
   function handleSidebarItemSelected(item: SelectedItem) {
     setHomeOpenedExplicitly(false);
     setSelectedItem(item);
   }
-
 
   function openHomeExplicitly() {
     setHomeOpenedExplicitly(true);
@@ -297,55 +278,53 @@ function MainPage() {
     setMobileMainOpen(true);
   }
 
-
   const sidebar = (
     <Sidebar
       onOpenMain={() => setMobileMainOpen(true)}
       onItemSelected={handleSidebarItemSelected}
-
       seasonFilter={seasonFilterText}
       setSeasonFilter={setSeasonFilterText}
-
       territoryFilter={territoryFilterText}
       setTerritoryFilter={setTerritoryFilterText}
-
       seasons={seasons}
       setSeasons={setSeasons}
-
       seasonNames={seasonNames}
       setSeasonNames={setSeasonNames}
-
       seasonsLoaded={seasonsLoaded}
       setSeasonsLoaded={setSeasonsLoaded}
-
       seasonExpandedItems={seasonExpandedItems}
-      setSeasonExpandedItems={setSeasonExpandedItems}
+      seasonNavigateId={seasonNavigateId}
+      onSeasonNavigateDone={() => {
+        setSeasonNavigateId(null);
 
+        const params = new URLSearchParams(window.location.search);
+        params.delete("seasonId");
+
+        const query = params.toString();
+
+        window.history.replaceState(
+          null,
+          "",
+          query ? `/?${query}` : "/",
+        );
+      }}
+      setSeasonExpandedItems={setSeasonExpandedItems}
       seasonSelectedItem={seasonSelectedItem}
       setSeasonSelectedItem={setSeasonSelectedItem}
-
       territoryItems={territoryItems}
       setTerritoryItems={setTerritoryItems}
-
       territoryExpandedItems={territoryExpandedItems}
       setTerritoryExpandedItems={setTerritoryExpandedItems}
-
       territoryLoadedIds={territoryLoadedIds}
       setTerritoryLoadedIds={setTerritoryLoadedIds}
-
       territorySelectedItem={territorySelectedItem}
       setTerritorySelectedItem={setTerritorySelectedItem}
-
       selectedSports={selectedSports}
       sports={sports}
     />
   );
 
-
-  function findTerritoryName(
-    items: MuiTreeItem[],
-    id: string | null,
-  ): string {
+  function findTerritoryName(items: MuiTreeItem[], id: string | null): string {
     if (!id) {
       return "";
     }
@@ -356,10 +335,7 @@ function MainPage() {
       }
 
       if (item.children) {
-        const found = findTerritoryName(
-          item.children,
-          id,
-        );
+        const found = findTerritoryName(item.children, id);
 
         if (found) {
           return found;
@@ -370,46 +346,25 @@ function MainPage() {
     return "";
   }
 
-
-  function findSeasonName(
-    seasons: SeasonItem[],
-    id: string | null,
-  ): string {
+  function findSeasonName(seasons: SeasonItem[], id: string | null): string {
     if (!id) {
       return "";
     }
 
-    const season = seasons.find(
-      (x) => x.id.toString() === id,
-    );
+    const season = seasons.find((x) => x.id.toString() === id);
 
-    return (
-      (season?.season ?? "") +
-      " " +
-      (season?.name ?? "")
-    );
+    return (season?.season ?? "") + " " + (season?.name ?? "");
   }
 
-
   const territoryTitle =
-    findTerritoryName(
-      territoryItems,
-      territorySelectedItem,
-    ) ||
-    localStorage.getItem(
-      TERRITORY_SELECTED_NAME_KEY,
-    ) ||
+    findTerritoryName(territoryItems, territorySelectedItem) ||
+    localStorage.getItem(TERRITORY_SELECTED_NAME_KEY) ||
     "";
-
 
   const seasonTitle =
     selectedItem?.type === "season"
-      ? findSeasonName(
-          seasons,
-          selectedItem.id,
-        )
+      ? findSeasonName(seasons, selectedItem.id)
       : "";
-
 
   function handleHomeClose() {
     setHomeOpenedExplicitly(false);
@@ -445,177 +400,139 @@ function MainPage() {
     setSelectedItem(null);
   }
 
-
   const mainContent = (
     <main className="content">
       {!selectedItem && (
         <HomePage
-          onClose={
-            homeOpenedExplicitly
-              ? handleHomeClose
-              : undefined
-          }
+          onClose={homeOpenedExplicitly ? handleHomeClose : undefined}
         />
       )}
-
 
       {selectedItem?.type === "season" && (
         <Tournament
           tournamentId={Number(selectedItem.id)}
           title={seasonTitle}
           onBack={() => setMobileMainOpen(false)}
+          onSeasonChange={selectSeasonById}
           onTeamClick={(team) =>
-            window.open(
-              `/team/${team.teamId}`,
-              "_blank",
-              "noopener,noreferrer",
-            )
+            window.open(`/team/${team.teamId}`, "_blank", "noopener,noreferrer")
           }
         />
       )}
 
-
       {selectedItem?.type === "territory" && (
         <>
           <div className="territory-title-row">
-            <h2>
-              {territoryTitle || "Территория"}
-            </h2>
+            <h2>{territoryTitle || "Территория"}</h2>
 
-            <CloseButton
-              onClick={() => setMobileMainOpen(false)}
-            />
+            <CloseButton onClick={() => setMobileMainOpen(false)} />
           </div>
 
+          {teamsLoading && <LoadingPanel />}
 
-          {teamsLoading && (
-            <LoadingPanel />
-          )}
+          {!teamsLoading && teams.length === 0 && <div>Нет данных</div>}
 
-
-          {!teamsLoading &&
-            teams.length === 0 && (
-              <div>Нет данных</div>
-            )}
-
-
-          {!teamsLoading &&
-            teams.length > 0 && (
-              <div
-                style={{
-                  flex: 1,
-                  minHeight: 0,
-                }}
-              >
-                <div className="territory-tables">
-                  {selectedTeamRow ? (
-                    isMobile ? (
-                      <div className="scores-table-panel">
-                        <div className="scores-header">
-                          <div className="scores-header-title">
-                            {selectedTeamRow.Season}
-                            {" - "}
-                            {selectedTeamRow.SeasonName}
-                          </div>
-
-                          <BackButton
-                            onClick={() =>
-                              setSelectedTeamRow(null)
-                            }
-                          />
+          {!teamsLoading && teams.length > 0 && (
+            <div
+              style={{
+                flex: 1,
+                minHeight: 0,
+              }}
+            >
+              <div className="territory-tables">
+                {selectedTeamRow ? (
+                  isMobile ? (
+                    <div className="scores-table-panel">
+                      <div className="scores-header">
+                        <div className="scores-header-title">
+                          {selectedTeamRow.Season}
+                          {" - "}
+                          {selectedTeamRow.SeasonName}
                         </div>
 
-                        <ScoresTablePanel
-                          teamId={selectedTeamRow.ID}
-                          seasonId={
-                            selectedTeamRow.SeasonID
-                          }
-                        />
+                        <BackButton onClick={() => setSelectedTeamRow(null)} />
                       </div>
-                    ) : (
-                      <Group orientation="horizontal">
-                        <Panel
-                          defaultSize={65}
-                          minSize={30}
-                        >
-                          <div className="teams-table-panel">
-                            <TeamsTable
-                              rows={teams}
-                              sports={sports}
-                              selectedSports={selectedSports}
-                              onRowClick={(row) =>
-                                setSelectedTeamRow(row)
-                              }
-                              onTeamClick={(teamId) =>
-                                window.open(
-                                  `/team/${teamId}`,
-                                  "_blank",
-                                  "noopener,noreferrer",
-                                )
-                              }
-                            />
-                          </div>
-                        </Panel>
 
-                        <Separator className="resize-handle" />
-
-                        <Panel
-                          defaultSize={35}
-                          minSize={20}
-                        >
-                          <div className="scores-table-panel">
-                            <div className="scores-header">
-                              <div className="scores-header-title">
-                                {selectedTeamRow.Season}
-                                {" - "}
-                                {selectedTeamRow.SeasonName}
-                              </div>
-
-                              <CloseButton
-                                desktop
-                                onClick={() =>
-                                  setSelectedTeamRow(null)
-                                }
-                              />
-                            </div>
-
-                            <ScoresTablePanel
-                              teamId={selectedTeamRow.ID}
-                              seasonId={
-                                selectedTeamRow.SeasonID
-                              }
-                            />
-                          </div>
-                        </Panel>
-                      </Group>
-                    )
-                  ) : (
-                    <div className="teams-table-panel">
-                      <TeamsTable
-                        rows={teams}
-                        sports={sports}
-                        selectedSports={selectedSports}
-                        onRowClick={(row) =>
-                          setSelectedTeamRow(row)
-                        }
-                        onTeamClick={(teamId) =>
-                          window.open(
-                            `/team/${teamId}`,
-                            "_blank",
-                            "noopener,noreferrer",
-                          )
-                        }
+                      <ScoresTablePanel
+                        teamId={selectedTeamRow.ID}
+                        seasonId={selectedTeamRow.SeasonID}
                       />
                     </div>
-                  )}
-                </div>
+                  ) : (
+                    <Group orientation="horizontal">
+                      <Panel defaultSize={65} minSize={30}>
+                        <div className="teams-table-panel">
+                          <TeamsTable
+                            rows={teams}
+                            sports={sports}
+                            selectedSports={selectedSports}
+                            onRowClick={(row) => setSelectedTeamRow(row)}
+                            onTeamClick={(teamId) =>
+                              window.open(
+                                `/team/${teamId}`,
+                                "_blank",
+                                "noopener,noreferrer",
+                              )
+                            }
+                            onTournamentClick={selectSeasonById}
+                          />
+                        </div>
+                      </Panel>
+
+                      <Separator className="resize-handle" />
+
+                      <Panel defaultSize={35} minSize={20}>
+                        <div className="scores-table-panel">
+                          <div className="scores-header">
+                            <div className="scores-header-title">
+                              {selectedTeamRow.Season}
+                              {" - "}
+                              {selectedTeamRow.SeasonName}
+                            </div>
+
+                            <CloseButton
+                              desktop
+                              onClick={() => setSelectedTeamRow(null)}
+                            />
+                          </div>
+
+                          <ScoresTablePanel
+                            teamId={selectedTeamRow.ID}
+                            seasonId={selectedTeamRow.SeasonID}
+                          />
+                        </div>
+                      </Panel>
+                    </Group>
+                  )
+                ) : (
+                  <div className="teams-table-panel">
+                    <TeamsTable
+                      rows={teams}
+                      sports={sports}
+                      selectedSports={selectedSports}
+                      onRowClick={(row) => setSelectedTeamRow(row)}
+                      onTeamClick={(teamId) =>
+                        window.open(
+                          `/team/${teamId}`,
+                          "_blank",
+                          "noopener,noreferrer",
+                        )
+                      }
+                      onTournamentClick={selectSeasonById}
+                    />
+                  </div>
+                )}
               </div>
-            )}
+            </div>
+          )}
         </>
       )}
     </main>
   );
 
+  function selectSeasonById(id: number) {
+    setSeasonNavigateId(id);
+  }
 
   return (
     <div className="app">
@@ -626,23 +543,16 @@ function MainPage() {
         onLogoClick={openHomeExplicitly}
       />
 
-
       <div className="layout">
         {isMobile ? (
           <div
             className={
-              mobileMainOpen
-                ? "mobile-pages main-open"
-                : "mobile-pages"
+              mobileMainOpen ? "mobile-pages main-open" : "mobile-pages"
             }
           >
-            <div className="mobile-page">
-              {sidebar}
-            </div>
+            <div className="mobile-page">{sidebar}</div>
 
-            <div className="mobile-page">
-              {mainContent}
-            </div>
+            <div className="mobile-page">{mainContent}</div>
           </div>
         ) : (
           <Group orientation="horizontal">
@@ -656,10 +566,7 @@ function MainPage() {
 
                 setSidebarWidth(value);
 
-                localStorage.setItem(
-                  "sidebar-width",
-                  value.toString(),
-                );
+                localStorage.setItem("sidebar-width", value.toString());
               }}
             >
               {sidebar}
@@ -667,10 +574,7 @@ function MainPage() {
 
             <Separator className="resize-handle" />
 
-            <Panel
-              id="main"
-              minSize={400}
-            >
+            <Panel id="main" minSize={400}>
               {mainContent}
             </Panel>
           </Group>
@@ -679,6 +583,5 @@ function MainPage() {
     </div>
   );
 }
-
 
 export default MainPage;

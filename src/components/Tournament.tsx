@@ -11,6 +11,7 @@ import LoadingPanel from "./LoadingPanel";
 import InfoButton from "./InfoButton";
 import CloseButton from "./CloseButton";
 import { INFO_TYPE_SEASON } from "../api/info.ts";
+import { getDestinationSeasonId } from "../api/seasonService";
 
 type Props = {
   tournamentId: number;
@@ -18,6 +19,8 @@ type Props = {
   selectedTeamId?: number;
   onBack?: () => void;
   onTeamClick?: (team: { teamId: number; teamName: string }) => void;
+
+  onSeasonChange?: (seasonId: number) => void;
 };
 
 const tournamentCache = new Map<number, TournamentResponse>();
@@ -64,6 +67,7 @@ export default function Tournament({
   selectedTeamId,
   onBack,
   onTeamClick,
+  onSeasonChange,
 }: Props) {
   const [data, setData] = useState<TournamentResponse | null>(
     () => tournamentCache.get(tournamentId) ?? null,
@@ -119,6 +123,50 @@ export default function Tournament({
         <h2>{title || "Турнир"}</h2>
 
         {onBack && <CloseButton onClick={onBack} />}
+      </div>
+    );
+  }
+
+  async function handlePrevSeason() {
+    const id = await getDestinationSeasonId(tournamentId, "prev");
+
+    if (id !== null) {
+      onSeasonChange?.(id);
+    }
+  }
+
+  async function handleNextSeason() {
+    const id = await getDestinationSeasonId(tournamentId, "next");
+
+    if (id !== null) {
+      onSeasonChange?.(id);
+    }
+  }
+
+  function renderSeasonNavigation() {
+    if (!onSeasonChange) {
+      return null;
+    }
+
+    return (
+      <div className="season-nav-buttons">
+        <button
+          type="button"
+          className="season-nav-button"
+          onClick={handlePrevSeason}
+          title="Предыдущий сезон"
+        >
+          &lt;&lt;
+        </button>
+
+        <button
+          type="button"
+          className="season-nav-button"
+          onClick={handleNextSeason}
+          title="Следующий сезон"
+        >
+          &gt;&gt;
+        </button>
       </div>
     );
   }
@@ -188,50 +236,54 @@ export default function Tournament({
           </div>
 
           {showViewPopup && (
-            <div className="view-popup">
-              <button
-                className="view-popup-button"
-                onClick={() => setViewMenuOpen((x) => !x)}
-              >
-                {getViewModeText()} /{" "}
-                {showAwayMatches ? "Все матчи" : "Домашние"} ▾
-              </button>
+            <div className="tournament-view-controls">
+              <div className="view-popup">
+                <button
+                  className="view-popup-button"
+                  onClick={() => setViewMenuOpen((x) => !x)}
+                >
+                  {getViewModeText()} /{" "}
+                  {showAwayMatches ? "Все матчи" : "Домашние"} ▾
+                </button>
 
-              {viewMenuOpen && (
-                <div className="view-popup-menu">
-                  <button onClick={() => handleViewModeChange("full")}>
-                    {viewMode === "full" ? "✓ " : ""}
-                    Полный вид
-                  </button>
+                {viewMenuOpen && (
+                  <div className="view-popup-menu">
+                    <button onClick={() => handleViewModeChange("full")}>
+                      {viewMode === "full" ? "✓ " : ""}
+                      Полный вид
+                    </button>
 
-                  <button onClick={() => handleViewModeChange("short")}>
-                    {viewMode === "short" ? "✓ " : ""}
-                    Сокращенный вид
-                  </button>
+                    <button onClick={() => handleViewModeChange("short")}>
+                      {viewMode === "short" ? "✓ " : ""}
+                      Сокращенный вид
+                    </button>
 
-                  <button onClick={() => handleViewModeChange("table2score")}>
-                    {viewMode === "table2score" ? "✓ " : ""}
-                    Потуровая таблица
-                  </button>
+                    <button onClick={() => handleViewModeChange("table2score")}>
+                      {viewMode === "table2score" ? "✓ " : ""}
+                      Потуровая таблица
+                    </button>
 
-                  <button onClick={() => handleViewModeChange("table1")}>
-                    {viewMode === "table1" ? "✓ " : ""}
-                    Таблица, стиль 1
-                  </button>
+                    <button onClick={() => handleViewModeChange("table1")}>
+                      {viewMode === "table1" ? "✓ " : ""}
+                      Таблица, стиль 1
+                    </button>
 
-                  <div className="view-popup-separator" />
+                    <div className="view-popup-separator" />
 
-                  <button onClick={() => handleShowAwayMatchesChange(true)}>
-                    {showAwayMatches ? "✓ " : ""}
-                    Все матчи
-                  </button>
+                    <button onClick={() => handleShowAwayMatchesChange(true)}>
+                      {showAwayMatches ? "✓ " : ""}
+                      Все матчи
+                    </button>
 
-                  <button onClick={() => handleShowAwayMatchesChange(false)}>
-                    {!showAwayMatches ? "✓ " : ""}
-                    Домашние матчи
-                  </button>
-                </div>
-              )}
+                    <button onClick={() => handleShowAwayMatchesChange(false)}>
+                      {!showAwayMatches ? "✓ " : ""}
+                      Домашние матчи
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {renderSeasonNavigation()}
             </div>
           )}
         </div>
@@ -277,6 +329,8 @@ export default function Tournament({
           <TournamentCupTable
             rows={data.list}
             selectedTeamId={selectedTeamId}
+            onPrevSeason={handlePrevSeason}
+            onNextSeason={handleNextSeason}
           />
         </div>
 

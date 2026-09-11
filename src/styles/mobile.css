@@ -1,12 +1,15 @@
 @media (max-width: 768px) {
+
   .layout {
-    height: calc(100vh - 60px);
+    height: calc(100dvh - 60px - 32px);
+    min-height: 0;
   }
 
   .sidebar,
   .content {
     width: 100%;
-    height: calc(100vh - 60px);
+    height: 100%;
+    min-height: 0;
   }
 
   .open-main-btn,
@@ -20,8 +23,11 @@
 
   .mobile-pages {
     display: flex;
+
     width: 200%;
     height: 100%;
+    min-height: 0;
+
     transform: translateX(0);
     transition: transform 0.25s ease;
   }
@@ -33,9 +39,11 @@
   .mobile-page {
     width: 50%;
     min-width: 50%;
+
     height: 100%;
-    overflow: hidden;
+    min-height: 0;
+
+    overflow-x: hidden;
+    overflow-y: auto;
   }
-
 }
-

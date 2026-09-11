@@ -72,15 +72,7 @@ export default function TeamPage() {
   }, []);
 
   function openTournament(row: TeamHistoryItem) {
-    const item = {
-      type: "season",
-      id: String(row.SeasonID),
-    };
-
-    localStorage.setItem("active-main-item", JSON.stringify(item));
-    localStorage.setItem("season-selected-item", String(row.SeasonID));
-
-    window.location.href = "/";
+    window.location.href = `/?seasonId=${row.SeasonID}`;
   }
 
   function renderScores(row: TeamHistoryItem) {
