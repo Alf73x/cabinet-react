@@ -8,7 +8,7 @@ export default function SourcesPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="app">
+    <div className="app sources-app">
       <Navbar
         pageTitle="Ссылки"
         showTools={false}

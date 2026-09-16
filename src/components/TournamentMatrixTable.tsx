@@ -206,22 +206,94 @@ export default function TournamentMatrixTable({
     ));
   }
 
+  type StatWarning = "all" | "goals" | null;
+
+  function normalizeSpecialScore(score: string): string {
+    return String(score ?? "")
+      .toLowerCase()
+      .replace(/\s+/g, "");
+  }
+
+  function getStatWarning(
+    teamId: number,
+    section?: "home" | "away",
+  ): StatWarning {
+    const teamMatches = matches.filter((m) => {
+      if (section === "home") {
+        return m.teamId === teamId;
+      }
+
+      if (section === "away") {
+        return m.opponentId === teamId;
+      }
+
+      return m.teamId === teamId || m.opponentId === teamId;
+    });
+
+    let hasUnknownScore = false;
+    let hasUnknownGoals = false;
+
+    for (const match of teamMatches) {
+      const score = normalizeSpecialScore(match.score);
+
+      if (score === "?:?") {
+        hasUnknownScore = true;
+        break;
+      }
+
+      if (score === "п:в" || score === "в:п" || score === "н:н") {
+        hasUnknownGoals = true;
+      }
+    }
+
+    if (hasUnknownScore) {
+      return "all";
+    }
+
+    if (hasUnknownGoals) {
+      return "goals";
+    }
+
+    return null;
+  }
+
+  function isWarningStatField(field: string, warning: StatWarning): boolean {
+    if (warning === "all") {
+      return field !== "games";
+    }
+
+    if (warning === "goals") {
+      return (
+        field === "goalsFor" || field === "goalsAgainst" || field === "diff"
+      );
+    }
+
+    return false;
+  }
+
   function renderStatCells(team: any, section?: "home" | "away") {
     const source = section ? team[section] : team;
 
-    return statFields.map((item, index) => (
-      <td
-        key={`${section ?? "total"}-${item.field}`}
-        className={cx(
-          "col-num",
-          section === "home" && "home-stat",
-          index === 0 && "band-start",
-          index === statFields.length - 1 && "band-end",
-        )}
-      >
-        {source?.[item.field] ?? ""}
-      </td>
-    ));
+    const warning = getStatWarning(team.id, section);
+
+    return statFields.map((item, index) => {
+      const warningField = isWarningStatField(item.field, warning);
+
+      return (
+        <td
+          key={`${section ?? "total"}-${item.field}`}
+          className={cx(
+            "col-num",
+            section === "home" && "home-stat",
+            warningField && "stat-warning",
+            index === 0 && "band-start",
+            index === statFields.length - 1 && "band-end",
+          )}
+        >
+          {source?.[item.field] ?? ""}
+        </td>
+      );
+    });
   }
 
   const fixedColumnsWidth = colPlace + (showStage ? COL_STAGE : 0) + colTeam;
@@ -357,7 +429,7 @@ export default function TournamentMatrixTable({
                 Дома
               </th>
             )}
-            
+
             {showAwayStats && (
               <th className="band-header" colSpan={statFields.length}>
                 На выезде

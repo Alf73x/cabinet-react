@@ -1086,6 +1086,10 @@
   min-width: 0;
 }
 
+.matrix-wrapper .stat-warning {
+  color: red !important;
+}
+
 /* =======================
    Mobile
    ======================= */
