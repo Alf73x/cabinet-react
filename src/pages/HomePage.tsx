@@ -26,10 +26,10 @@ export default function HomePage({ onClose }: Props) {
           <p>
             Проект содержит информацию о результатах команд мастеров советского
             и российского периодов с возможностью просмотра данных в разрезе
-            сезонов и территорий. Сейчас основная часть проекта посвящена футболу
-            и хоккею: результатам соревнований, турнирным таблицам и статистике
-            за разные годы. Также представлены некоторые данные по футзалу. В
-            дальнейшем этот раздел будет расширяться и дополняться.
+            сезонов и территорий. Сейчас основная часть проекта посвящена
+            футболу и хоккею: результатам соревнований, турнирным таблицам и
+            статистике за разные годы. Также представлены некоторые данные по
+            футзалу. В дальнейшем этот раздел будет расширяться и дополняться.
           </p>
         </section>
 
@@ -59,8 +59,9 @@ export default function HomePage({ onClose }: Props) {
             В SportCabinet используются сведения из открытых источников,
             официальных публикаций, архивных материалов и общедоступных
             интернет-ресурсов. Статистические данные систематизируются и
-            обрабатываются SportCabinet самостоятельно. Перечень интернет-ресурсов и 
-            источников приведён на странице <a href="/sources">«Ссылки»</a>.
+            обрабатываются SportCabinet самостоятельно. Перечень
+            интернет-ресурсов и источников приведён на странице{" "}
+            <a href="/sources">«Ссылки»</a>.
           </p>
         </section>
 
@@ -81,31 +82,56 @@ export default function HomePage({ onClose }: Props) {
 
           <div className="home-completeness">
             <div className="home-completeness-row">
-              <span className="home-star home-star-complete">★</span>
+              <span className="home-star home-star-complete">
+                <img
+                  src="/icons/season-0.svg"
+                  className="home-season-icon"
+                  alt=""
+                />
+              </span>
               <span>Информация по турниру практически полная.</span>
             </div>
 
-            <div className="home-completeness-row">
-              <span className="home-star home-star-current">☆</span>
-              <span>
-                Незавершённый сезон. Данные будут дополнены после его
-                завершения.
-              </span>
-            </div>
 
             <div className="home-completeness-row">
-              <span className="home-star home-star-partial">☆</span>
+              <span className="home-star home-star-partial">
+                <img
+                  src="/icons/season-1.svg"
+                  className="home-season-icon"
+                  alt=""
+                />
+              </span>
               <span>По турниру отсутствует часть информации.</span>
             </div>
 
             <div className="home-completeness-row">
-              <span className="home-star home-star-incomplete">★</span>
+              <span className="home-star home-star-incomplete">
+                <img
+                  src="/icons/season-2.svg"
+                  className="home-season-icon"
+                  alt=""
+                />
+              </span>
               <span>
                 По турниру отсутствует значительная часть информации. Помощь в
                 поиске данных особенно важна.
               </span>
             </div>
           </div>
+
+            <div className="home-completeness-row">
+              <span className="home-star home-star-current">
+                <img
+                  src="/icons/season-4.svg"
+                  className="home-season-icon"
+                  alt=""
+                />
+              </span>
+              <span>
+                Незавершённый сезон. Данные будут дополнены после его
+                завершения.
+              </span>
+            </div>
 
           <p className="home-contact">
             Буду благодарен за любую помощь в дополнении и проверке данных.
