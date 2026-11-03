@@ -13,6 +13,7 @@ import MainPage from "./pages/MainPage";
 import OpponentComparisonPage from "./pages/OpponentComparisonPage";
 import TeamPage from "./pages/TeamPage";
 import SummaryTablesPage from "./pages/SummaryTablesPage";
+import WinnersPage from "./pages/WinnersPage";
 import SourcesPage from "./pages/SourcesPage";
 import CookieConsent from "./components/CookieConsent";
 import PrivacyPage from "./pages/PrivacyPage";
@@ -74,6 +75,8 @@ export default function App() {
           />
 
           <Route path="/summary-tables" element={<SummaryTablesPage />} />
+
+          <Route path="/winners" element={<WinnersPage />} />
 
           <Route path="/team/:teamId" element={<TeamPage />} />
 

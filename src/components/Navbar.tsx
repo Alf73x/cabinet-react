@@ -14,7 +14,6 @@ import { clearAuth, getLoginName } from "../api/authService";
 
 import SCLogo from "./SCLogo";
 
-
 type Props = {
   sports?: SportItem[];
   selectedSports?: number[];
@@ -24,7 +23,6 @@ type Props = {
   showUser?: boolean;
   onLogoClick?: () => void;
 };
-
 
 export default function Navbar({
   sports,
@@ -39,8 +37,7 @@ export default function Navbar({
 
   const [loginDialogOpen, setLoginDialogOpen] = useState(false);
 
-  const [servicesMenuOpen, setServicesMenuOpen] =
-    useState(false);
+  const [servicesMenuOpen, setServicesMenuOpen] = useState(false);
 
   const [loginName, setLoginName] = useState<string | null>(() =>
     getLoginName(),
@@ -48,11 +45,9 @@ export default function Navbar({
 
   const isAuthenticated = loginName !== null;
 
-
   function closeServicesMenu() {
     setServicesMenuOpen(false);
   }
-
 
   function handleLogoClick() {
     closeServicesMenu();
@@ -65,7 +60,6 @@ export default function Navbar({
     navigate("/");
   }
 
-
   function handleLogout() {
     closeServicesMenu();
 
@@ -75,28 +69,23 @@ export default function Navbar({
     navigate("/");
   }
 
-
   function handleOpponentComparison() {
     closeServicesMenu();
 
-    window.open(
-      "/opponent-comparison",
-      "_blank",
-      "noopener,noreferrer",
-    );
+    window.open("/opponent-comparison", "_blank", "noopener,noreferrer");
   }
-
 
   function handleSummaryTables() {
     closeServicesMenu();
 
-    window.open(
-      "/summary-tables",
-      "_blank",
-      "noopener,noreferrer",
-    );
+    window.open("/summary-tables", "_blank", "noopener,noreferrer");
   }
 
+  function handleWinnersTables() {
+    closeServicesMenu();
+
+    window.open("/winners", "_blank", "noopener,noreferrer");
+  }
 
   function handleAbout() {
     closeServicesMenu();
@@ -104,17 +93,11 @@ export default function Navbar({
     navigate("/?home=1");
   }
 
-
   function handleSources() {
     closeServicesMenu();
 
-    window.open(
-      "/sources",
-      "_blank",
-      "noopener,noreferrer",
-    );
+    window.open("/sources", "_blank", "noopener,noreferrer");
   }
-
 
   function handleLogin() {
     closeServicesMenu();
@@ -122,46 +105,27 @@ export default function Navbar({
     setLoginDialogOpen(true);
   }
 
-
   return (
     <>
       <header className="navbar">
-        <button
-          type="button"
-          className="logo"
-          onClick={handleLogoClick}
-        >
+        <button type="button" className="logo" onClick={handleLogoClick}>
           <SCLogo className="navbar-logo-icon" />
 
-          <span className="navbar-logo-text">
-            SportCabinet
-          </span>
+          <span className="navbar-logo-text">SportCabinet</span>
         </button>
 
-
-        {pageTitle && (
-          <div className="navbar-page-title">
-            {pageTitle}
-          </div>
-        )}
-
+        {pageTitle && <div className="navbar-page-title">{pageTitle}</div>}
 
         <nav>
           {sports && selectedSports && onToggleSport && (
             <div className="sport-dropdown">
-              <button
-                type="button"
-                className="sport-menu-button"
-              >
+              <button type="button" className="sport-menu-button">
                 Спорт ▾
               </button>
 
               <div className="sport-dropdown-content">
                 {sports.map((sport) => (
-                  <label
-                    key={sport.ID}
-                    className="sport-dropdown-item"
-                  >
+                  <label key={sport.ID} className="sport-dropdown-item">
                     <input
                       type="checkbox"
                       checked={selectedSports.includes(sport.ID)}
@@ -175,7 +139,6 @@ export default function Navbar({
             </div>
           )}
 
-
           {showTools && (
             <div className="navbar-dropdown">
               <button
@@ -185,23 +148,17 @@ export default function Navbar({
                 Сервисы ▾
               </button>
 
-
               <button
                 type="button"
                 className="navbar-services-hamburger"
                 aria-label="Сервисы"
                 aria-expanded={servicesMenuOpen}
-                onClick={() =>
-                  setServicesMenuOpen(
-                    (current) => !current,
-                  )
-                }
+                onClick={() => setServicesMenuOpen((current) => !current)}
               >
                 <span />
                 <span />
                 <span />
               </button>
-
 
               <div
                 className={
@@ -212,16 +169,11 @@ export default function Navbar({
               >
                 <button
                   type="button"
-                  title={
-                    isAuthenticated
-                      ? undefined
-                      : "Требуется авторизация"
-                  }
+                  title={isAuthenticated ? undefined : "Требуется авторизация"}
                   onClick={handleOpponentComparison}
                 >
                   Сравнение соперников
                 </button>
-
 
                 <button
                   type="button"
@@ -231,9 +183,15 @@ export default function Navbar({
                   Сводные таблицы
                 </button>
 
+                <button
+                  type="button"
+                  className="navbar-menu-item"
+                  onClick={handleWinnersTables}
+                >
+                  Победители
+                </button>
 
                 <div className="navbar-menu-separator" />
-
 
                 <button
                   type="button"
@@ -243,7 +201,6 @@ export default function Navbar({
                   О проекте
                 </button>
 
-
                 <button
                   type="button"
                   className="navbar-menu-item"
@@ -251,7 +208,6 @@ export default function Navbar({
                 >
                   Ссылки
                 </button>
-
 
                 {showUser && (
                   <>
@@ -280,15 +236,10 @@ export default function Navbar({
         </nav>
       </header>
 
-
       <LoginDialog
         open={loginDialogOpen}
-        onClose={() =>
-          setLoginDialogOpen(false)
-        }
-        onLoginSuccess={(name) =>
-          setLoginName(name)
-        }
+        onClose={() => setLoginDialogOpen(false)}
+        onLoginSuccess={(name) => setLoginName(name)}
       />
     </>
   );
