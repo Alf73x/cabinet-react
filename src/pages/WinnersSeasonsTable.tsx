@@ -38,20 +38,10 @@ const columnGroups: ColumnGroup[] = [
     (id): ColumnGroup => ({
       id,
       title: `Лига ${id}`,
-      columns: [
-        {
-          title: "Место 1",
-          field: `league${id}_place1` as keyof WinnersSeasonRow,
-        },
-        {
-          title: "Место 2",
-          field: `league${id}_place2` as keyof WinnersSeasonRow,
-        },
-        {
-          title: "Место 3",
-          field: `league${id}_place3` as keyof WinnersSeasonRow,
-        },
-      ],
+      columns: [1, 2, 3].map((place) => ({
+        title: `Место ${place}`,
+        field: `league${id}_place${place}` as keyof WinnersSeasonRow,
+      })),
     }),
   ),
 ];
@@ -64,11 +54,11 @@ export default function WinnersSeasonsTable({
     selectedLeagueIds.includes(group.id),
   );
 
+  // Do not show seasons without results in the selected columns.
   const visibleRows = rows.filter((row) =>
     visibleGroups.some((group) =>
       group.columns.some((column) => {
         const value = row[column.field];
-
         return Array.isArray(value) && value.length > 0;
       }),
     ),
@@ -76,10 +66,10 @@ export default function WinnersSeasonsTable({
 
   return (
     <div className="winners-table-wrap">
-      <table className="winners-table">
+      <table className="winners-table winners-seasons-table">
         <thead>
           <tr>
-            <th className="winners-season-header-empty" />
+            <th className="winners-seasons-frozen winners-season-header-empty" />
 
             {visibleGroups.map((group) => (
               <th
@@ -93,7 +83,9 @@ export default function WinnersSeasonsTable({
           </tr>
 
           <tr>
-            <th className="winners-season-header">Сезоны</th>
+            <th className="winners-seasons-frozen winners-season-header">
+              Сезоны
+            </th>
 
             {visibleGroups.flatMap((group) =>
               group.columns.map((column) => (
@@ -106,7 +98,7 @@ export default function WinnersSeasonsTable({
         <tbody>
           {visibleRows.map((row, index) => (
             <tr key={`${row.sportId}-${row.season}-${index}`}>
-              <td>{row.season}</td>
+              <td className="winners-seasons-frozen">{row.season}</td>
 
               {visibleGroups.flatMap((group) =>
                 group.columns.map((column) => {
@@ -129,3 +121,4 @@ export default function WinnersSeasonsTable({
     </div>
   );
 }
+

@@ -146,3 +146,57 @@
     font-size: 13px;
   }
 }
+
+.changelog {
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+.changelog h3 {
+  margin: 0 0 16px;
+  font-size: 16px;
+}
+
+.changelog-item {
+  position: relative;
+  margin-left: 5px;
+  padding: 0 0 20px 20px;
+  border-left: 2px solid #dbe4ef;
+}
+
+.changelog-item:last-child {
+  border-left-color: transparent;
+  padding-bottom: 0;
+}
+
+.changelog-item::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: -6px;
+
+  width: 10px;
+  height: 10px;
+
+  background: #2563eb;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+
+.changelog-item time {
+  display: block;
+  margin-bottom: 5px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.changelog-title {
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.changelog-description {
+  margin-top: 4px;
+  color: #64748b;
+  line-height: 1.5;
+}

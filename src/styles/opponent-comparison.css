@@ -553,3 +553,29 @@
     width: auto;
   }
 }
+
+/* Desktop: cross at the far right */
+
+@media (min-width: 769px) {
+  .comparison-toolbar {
+    position: relative;
+  }
+
+  .comparison-toolbar .comparison-field {
+    position: static;
+  }
+
+  .comparison-toolbar .close-button-desktop {
+    display: flex;
+    position: absolute;
+
+    top: 50%;
+    right: 12px;
+
+    margin: 0;
+    transform: translateY(-50%);
+
+    z-index: 10;
+  }
+}
+

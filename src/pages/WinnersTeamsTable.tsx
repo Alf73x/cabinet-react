@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 
 import {
   flexRender,
@@ -9,6 +9,7 @@ import {
   useReactTable,
   type ColumnDef,
   type ColumnFiltersState,
+  type VisibilityState,
   type ExpandedState,
   type SortingState,
 } from "@tanstack/react-table";
@@ -29,22 +30,62 @@ const leagueGroups = [
   { id: 5, title: "Лига 5" },
 ];
 
-export default function WinnersTeamsTable({
-  rows,
-  selectedLeagueIds,
-}: Props) {
+function getFrozenClass(columnId: string): string {
+  switch (columnId) {
+    case "number":
+      return "winners-frozen-number";
+    case "teamName":
+      return "winners-frozen-team";
+    case "territoryName":
+      return "winners-frozen-territory";
+    default:
+      return "";
+  }
+}
+
+function getFrozenStyle(
+  columnId: string,
+  isHeader: boolean,
+  leftOffsets: Record<string, number>,
+): CSSProperties {
+  if (!Object.prototype.hasOwnProperty.call(leftOffsets, columnId)) {
+    return {};
+  }
+
+  return {
+    position: "sticky",
+    left: leftOffsets[columnId],
+    zIndex: isHeader ? 50 : 10,
+    backgroundColor: isHeader ? "#f5f7fa" : "#fff",
+  };
+}
+
+export default function WinnersTeamsTable({ rows, selectedLeagueIds }: Props) {
   const [expanded, setExpanded] = useState<ExpandedState>({});
-
   const [sorting, setSorting] = useState<SortingState>([]);
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" &&
+    window.matchMedia("(max-width: 768px)").matches,
+  );
 
-  const [columnFilters, setColumnFilters] =
-    useState<ColumnFiltersState>([]);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 768px)");
+    const onChange = () => setIsMobile(media.matches);
+    onChange();
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
+
+  const columnVisibility: VisibilityState = {
+    territoryName: !isMobile,
+  };
+
 
   const hasActiveFilter = columnFilters.some(
     (filter) => String(filter.value ?? "").trim() !== "",
   );
 
-  // Columns
   const columns = useMemo<ColumnDef<WinnersTeamRow>[]>(() => {
     const result: ColumnDef<WinnersTeamRow>[] = [
       {
@@ -55,33 +96,35 @@ export default function WinnersTeamsTable({
         maxSize: 30,
         enableSorting: false,
         enableColumnFilter: false,
-
-        cell: ({ row, table }) => {
-          if (row.depth > 0) return "";
-
-          const index = table
-            .getRowModel()
-            .rows
-            .filter((item) => item.depth === 0)
-            .findIndex((item) => item.id === row.id);
-
-          return index + 1;
-        },
+        cell: () => null,
       },
       {
         accessorKey: "teamName",
         header: "Команда",
-        size: 170,
+        size: isMobile ? 190 : 170,
+        minSize: isMobile ? 190 : 170,
         sortingFn: "alphanumeric",
         filterFn: "includesString",
-
         cell: ({ row }) => (
           <div
             className="winners-team-name"
             style={{ paddingLeft: row.depth * 16 }}
           >
-            <span className="winners-team-name-text">
-              {row.original.teamName}
+            <span
+              className="winners-team-name-text"
+              style={isMobile ? { display: "flex", flexDirection: "column", gap: 2 } : undefined}
+            >
+              <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+                {row.original.teamName}
+              </span>
+              {isMobile && (
+                <span
+                  className="winners-team-city"
+                  style={{ color: "#64748b", fontSize: 11, fontWeight: 400 }}
+                >
+                  {row.original.territoryName}
+                </span>
+              )}
             </span>
 
             {row.getCanExpand() && (
@@ -106,12 +149,12 @@ export default function WinnersTeamsTable({
         accessorKey: "territoryName",
         header: "Город/Регион",
         size: 130,
+        minSize: 130,
         sortingFn: "alphanumeric",
         filterFn: "includesString",
       },
     ];
 
-    // Leagues
     for (const group of leagueGroups) {
       if (!selectedLeagueIds.includes(group.id)) {
         continue;
@@ -132,86 +175,85 @@ export default function WinnersTeamsTable({
         id: `group-${group.id}`,
         header: group.title,
         enableSorting: false,
-
         columns: fields.map((item) => ({
           id: item.field,
           header: item.name,
-
           accessorFn: (row) => row[item.field] ?? 0,
-
           size: 65,
-
+          minSize: 65,
           sortingFn: "basic",
           sortDescFirst: true,
           enableColumnFilter: false,
-
           cell: ({ getValue }) => {
             const value = getValue();
-
-            return typeof value === "number" && value > 0
-              ? value
-              : "";
+            return typeof value === "number" && value > 0 ? value : "";
           },
-
-          meta: {
-            align: "center",
-          },
+          meta: { align: "center" },
         })),
       });
     }
 
     return result;
-  }, [selectedLeagueIds]);
+  }, [selectedLeagueIds, isMobile]);
 
-  // Data
   const data = useMemo(() => {
     return rows.filter((row) =>
       selectedLeagueIds.some((leagueId) => {
         const fields =
           leagueId === 0
             ? ["cup_place1", "cup_place2"]
-            : [1, 2, 3].map(
-                (place) => `league${leagueId}_place${place}`,
-              );
+            : [1, 2, 3].map((place) => `league${leagueId}_place${place}`);
 
         return fields.some((field) => {
           const value = row[field];
-
           return typeof value === "number" && value > 0;
         });
       }),
     );
   }, [rows, selectedLeagueIds]);
 
-  // Table
   const table = useReactTable({
     data,
     columns,
-
     state: {
-      expanded,
+      expanded: hasActiveFilter ? true : expanded,
       sorting,
       columnFilters,
+      columnVisibility,
     },
-
     onExpandedChange: setExpanded,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
-
     getRowId: (row, _index, parent) =>
-      parent
-        ? `${parent.id}.${row.teamId}`
-        : String(row.teamId),
-
+      parent ? `${parent.id}.${row.teamId}` : String(row.teamId),
     getSubRows: (row) => row.subTeams ?? [],
-
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getExpandedRowModel: getExpandedRowModel(),
-
     filterFromLeafRows: true,
   });
+
+  // Offsets are calculated from the actual TanStack column widths.
+  const leftOffsets: Record<string, number> = {
+    number: 0,
+
+    teamName: table.getColumn("number")?.getSize() ?? 30,
+
+    territoryName:
+      (table.getColumn("number")?.getSize() ?? 30) +
+      (table.getColumn("teamName")?.getSize() ?? 170),
+  };
+
+  const displayedRows = table.getRowModel().rows;
+  const teamNumbers = new Map<string, number>();
+  let nextNumber = 0;
+
+  for (const row of displayedRows) {
+    if (row.depth === 0) {
+      teamNumbers.set(row.id, ++nextNumber);
+    }
+  }
 
   return (
     <div className="winners-table-wrap">
@@ -219,16 +261,13 @@ export default function WinnersTeamsTable({
         className="winners-table winners-teams-table"
         style={{
           width: table.getTotalSize(),
-          minWidth: 0,
+          minWidth: table.getTotalSize(),
           tableLayout: "fixed",
         }}
       >
         <colgroup>
           {table.getVisibleLeafColumns().map((column) => (
-            <col
-              key={column.id}
-              style={{ width: column.getSize() }}
-            />
+            <col key={column.id} style={{ width: column.getSize() }} />
           ))}
         </colgroup>
 
@@ -238,7 +277,6 @@ export default function WinnersTeamsTable({
               {headerGroup.headers.map((header) => {
                 const sorted = header.column.getIsSorted();
                 const canSort = header.column.getCanSort();
-
                 const showFilter =
                   !header.isPlaceholder &&
                   (header.column.id === "teamName" ||
@@ -248,11 +286,11 @@ export default function WinnersTeamsTable({
                   <th
                     key={header.id}
                     colSpan={header.colSpan}
+                    className={getFrozenClass(header.column.id)}
                     style={{
                       width: header.getSize(),
-                      textAlign:
-                        header.column.columnDef.meta?.align ??
-                        "left",
+                      textAlign: header.column.columnDef.meta?.align ?? "left",
+                      ...getFrozenStyle(header.column.id, true, leftOffsets),
                     }}
                   >
                     <div
@@ -272,7 +310,6 @@ export default function WinnersTeamsTable({
                             header.column.columnDef.header,
                             header.getContext(),
                           )}
-
                       {sorted === "asc" && " ▲"}
                       {sorted === "desc" && " ▼"}
                     </div>
@@ -281,15 +318,11 @@ export default function WinnersTeamsTable({
                       <input
                         type="text"
                         className="winners-column-filter"
-                        value={String(
-                          header.column.getFilterValue() ?? "",
-                        )}
-                        onChange={(e) =>
-                          header.column.setFilterValue(
-                            e.target.value,
-                          )
+                        value={String(header.column.getFilterValue() ?? "")}
+                        onChange={(event) =>
+                          header.column.setFilterValue(event.target.value)
                         }
-                        onClick={(e) => e.stopPropagation()}
+                        onClick={(event) => event.stopPropagation()}
                       />
                     )}
                   </th>
@@ -300,48 +333,28 @@ export default function WinnersTeamsTable({
         </thead>
 
         <tbody>
-          {table.getRowModel().rows.flatMap((row) => {
-            // При активном поиске раскрываем найденные подкоманды.
-            // При обычном отображении используем ручное раскрытие.
-            if (
-              hasActiveFilter &&
-              row.depth === 0 &&
-              row.getCanExpand() &&
-              !row.getIsExpanded()
-            ) {
-              return [
-                row,
-                ...row.subRows,
-              ];
-            }
-
-            return [row];
-          }).map((row) => (
+          {displayedRows.map((row) => (
             <tr
               key={row.id}
-              className={
-                row.depth > 0 ? "winners-subteam-row" : ""
-              }
+              className={row.depth > 0 ? "winners-subteam-row" : ""}
             >
-              {row.getVisibleCells().map((cell) => {
-                const align =
-                  cell.column.columnDef.meta?.align ?? "left";
-
-                return (
-                  <td
-                    key={cell.id}
-                    style={{
-                      width: cell.column.getSize(),
-                      textAlign: align,
-                    }}
-                  >
-                    {flexRender(
-                      cell.column.columnDef.cell,
-                      cell.getContext(),
-                    )}
-                  </td>
-                );
-              })}
+              {row.getVisibleCells().map((cell) => (
+                <td
+                  key={cell.id}
+                  className={getFrozenClass(cell.column.id)}
+                  style={{
+                    width: cell.column.getSize(),
+                    textAlign: cell.column.columnDef.meta?.align ?? "left",
+                    ...getFrozenStyle(cell.column.id, false, leftOffsets),
+                  }}
+                >
+                  {cell.column.id === "number"
+                    ? row.depth === 0
+                      ? teamNumbers.get(row.id)
+                      : null
+                    : flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>

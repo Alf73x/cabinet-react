@@ -92,7 +92,6 @@ export default function HomePage({ onClose }: Props) {
               <span>Информация по турниру практически полная.</span>
             </div>
 
-
             <div className="home-completeness-row">
               <span className="home-star home-star-partial">
                 <img
@@ -119,19 +118,18 @@ export default function HomePage({ onClose }: Props) {
             </div>
           </div>
 
-            <div className="home-completeness-row">
-              <span className="home-star home-star-current">
-                <img
-                  src="/icons/season-4.svg"
-                  className="home-season-icon"
-                  alt=""
-                />
-              </span>
-              <span>
-                Незавершённый сезон. Данные будут дополнены после его
-                завершения.
-              </span>
-            </div>
+          <div className="home-completeness-row">
+            <span className="home-star home-star-current">
+              <img
+                src="/icons/season-4.svg"
+                className="home-season-icon"
+                alt=""
+              />
+            </span>
+            <span>
+              Незавершённый сезон. Данные будут дополнены после его завершения.
+            </span>
+          </div>
 
           <p className="home-contact">
             Буду благодарен за любую помощь в дополнении и проверке данных.
@@ -141,12 +139,27 @@ export default function HomePage({ onClose }: Props) {
         </section>
 
         <section className="home-section">
+        <section className="changelog">
           <h3>История изменений</h3>
 
-          <p>
-            <strong>25.08.2026</strong> — первая публичная версия SportCabinet.
-          </p>
+          <div className="changelog-item">
+            <time>04.11.2026</time>
+            <div className="changelog-title">
+              Добавлена функция «Победители»
+            </div>
+            <div className="changelog-description">
+              Многочисленные изменения в разделе "хоккей".
+            </div>
+          </div>
+
+          <div className="changelog-item">
+            <time>25.08.2026</time>
+            <div className="changelog-title">
+              Первая публичная версия SportCabinet
+            </div>
+          </div>
         </section>
+          </section>
 
         <section className="home-section">
           <h3>Персональные данные</h3>

@@ -313,3 +313,16 @@
     min-width: 0;
   }
 }
+
+/* Desktop: CloseButton at the far right */
+
+@media (min-width: 769px) {
+  .summary-league-close-row {
+    display: contents;
+  }
+
+  .summary-toolbar .close-button-desktop {
+    order: 99;
+    margin-left: auto;
+  }
+}

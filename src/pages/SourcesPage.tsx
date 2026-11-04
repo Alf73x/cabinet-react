@@ -26,7 +26,8 @@ export default function SourcesPage() {
         <div className="sources-page-content">
           <p className="sources-intro">
             Для наполнения SportCabinet используются открытые интернет-ресурсы,
-            архивные материалы, статистические сайты и публикации. Интересные ресурсы и источники представлены ниже.
+            архивные материалы, статистические сайты и публикации. Интересные
+            ресурсы и источники представлены ниже.
           </p>
 
           <section className="sources-section">
@@ -128,6 +129,15 @@ export default function SourcesPage() {
                   Форум хоккейных статистиков им. Виктора Малеванного
                 </span>
               </a>
+
+              <div className="source-item">
+                <span className="source-title">Отечественный хоккей</span>
+
+                <span className="source-description">
+                  Серия историко-статистических справочников "Глобал Спорт
+                  Консалтинг" (2007–2024), под общей редакцией А. Серебренникова
+                </span>
+              </div>
 
               <a
                 href="https://hockey1946.ru/index"
