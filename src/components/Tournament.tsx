@@ -73,6 +73,8 @@ export default function Tournament({
     () => tournamentCache.get(tournamentId) ?? null,
   );
 
+  const tournamentTitle = data?.fullName?.trim() || title || "Турнир";
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -120,7 +122,7 @@ export default function Tournament({
       <div className="tournament-title-row">
         <InfoButton idType={INFO_TYPE_SEASON} id={tournamentId} />
 
-        <h2>{title || "Турнир"}</h2>
+        <h2>{tournamentTitle}</h2>
 
         {onBack && <CloseButton onClick={onBack} />}
       </div>
@@ -203,7 +205,6 @@ export default function Tournament({
           setLoading(false);
         }
       });
-
     return () => {
       cancelled = true;
     };
@@ -227,13 +228,7 @@ export default function Tournament({
     return (
       <>
         <div className="tournament-header">
-          <div className="tournament-title-row">
-            <InfoButton idType={INFO_TYPE_SEASON} id={tournamentId} />
-
-            <h2>{title || "Турнир"}</h2>
-
-            {onBack && <CloseButton onClick={onBack} />}
-          </div>
+          {renderTournamentHeader()}
 
           {showViewPopup && (
             <div className="tournament-view-controls">

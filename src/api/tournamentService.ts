@@ -32,9 +32,9 @@ export type TournamentMatrixTeam = {
   goalsFor: number;
   goalsAgainst: number;
   diff: number;
-  
+
   home: TournamentTeamStat;
-  away: TournamentTeamStat;  
+  away: TournamentTeamStat;
 };
 
 export type TournamentMatrixMatch = {
@@ -61,11 +61,9 @@ export type TournamentCupMatch = {
   stageIndex: number;
 };
 
-
 export type TournamentPlainText = {
   plainText: string;
 };
-
 
 export type TournamentPoints = {
   win: number;
@@ -76,34 +74,33 @@ export type TournamentPoints = {
   na: number;
 };
 
-export type TournamentResponse =
-  | {
-      status: "OK";
-      datatype: 1;
-      tableFormat: number;
-      resultOf: number;
-      points: TournamentPoints;
-      roundStandings?: string;
-      infoText: string;
-      commentText: string;
-      list: TournamentMatrix[];
-    }
-  | {
-      status: "OK";
-      datatype: 2;
-      infoText: string;
-      commentText: string;
-      list: TournamentCupMatch[];
-    }
-  | {
-      status: "OK";
-      datatype: 3;
-      infoText: string;
-      commentText: string;
-      list: TournamentPlainText[];
-    };
+type TournamentResponseBase = {
+  status: "OK";
+  fullName?: string;
+  infoText: string;
+  commentText: string;
+};
+
+export type TournamentResponse = TournamentResponseBase &
+  (
+    | {
+        datatype: 1;
+        tableFormat: number;
+        resultOf: number;
+        points: TournamentPoints;
+        roundStandings?: string;
+        list: TournamentMatrix[];
+      }
+    | {
+        datatype: 2;
+        list: TournamentCupMatch[];
+      }
+    | {
+        datatype: 3;
+        list: TournamentPlainText[];
+      }
+  );
 
 export async function getTournament(id: number): Promise<TournamentResponse> {
   return apiGet<TournamentResponse>(`/tournament?id=${id}`);
 }
-
