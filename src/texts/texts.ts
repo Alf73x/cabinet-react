@@ -21,6 +21,8 @@ export const GsSportExclusion = "Исключение";
 export const GsSportRefused = "Отказ";
 export const GsSportWithdrew = "Снялся";
 export const GsSportWithdrewAndAnnulled = "Снялся, результаты аннулированы";
+export const GsOutOfCompetition = "Вне зачёта";
+
 export const GsSportNoLicense = "Не получил лицензию";
 export const GsSportMerged = "Объединение";
 export const GsSportLossStatus = "Потеря профессионального статуса";

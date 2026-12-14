@@ -15,6 +15,7 @@ import {
   GsSportRefused,
   GsSportWithdrew,
   GsSportWithdrewAndAnnulled,
+  GsOutOfCompetition,
   GsSportNoLicense,
   GsSportMerged,
   GsSportLossStatus,
@@ -49,6 +50,7 @@ export const kMerged = 57;
 export const kLossOfProfessionalStatus = 58;
 export const kMovingToAnotherLeague = 60;
 export const kDisappearance = 64;
+export const kOutOfCompetition = 70;
 
 export function getSportTableIndexColor(
   index: number,
@@ -125,6 +127,9 @@ export function getSportTableIndexColor(
       return "#FFCCD5";
 
     case kWithdrewResultsAnnulled:
+      return "#EAEAEA";
+
+    case kOutOfCompetition:
       return "#EAEAEA";
 
     case kDidNotObtainALicense:
@@ -271,6 +276,9 @@ export function tableResultToText(id: number): string {
 
     case kWithdrewResultsAnnulled:
       return GsSportWithdrewAndAnnulled;
+
+    case kOutOfCompetition:
+      return GsOutOfCompetition;
 
     case kDidNotObtainALicense:
       return GsSportNoLicense;
